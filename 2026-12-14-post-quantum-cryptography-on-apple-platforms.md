@@ -21,7 +21,7 @@ And while we're at it, what's the difference between
 
 ---
 
-On December 2, 
+On December 2,
 Apple [joined eight other companies](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography)
 in backing the U.S. government's call to speed up the adoption of
 <abbr title="National Institute of Standards and Technology">NIST</abbr>'s post-quantum standards.
@@ -93,7 +93,7 @@ has the raw value `0x0304` and
 has the raw value `0x1302`.
 
 In other words,
-the request used TLS 1.3 with the 
+the request used TLS 1.3 with the
 [cipher suite](https://en.wikipedia.org/wiki/Cipher_suite)
 [`TLS_AES_256_GCM_SHA384`](https://www.rfc-editor.org/rfc/rfc8446.html#appendix-B.4).
 
@@ -188,7 +188,7 @@ Say you sent me a password over a connection that negotiated plain X25519.
 You and I could switch to post-quantum cryptography tomorrow.
 For as long as I keep using that password, however,
 anyone who recorded our exchange has an interest in the progress
-of quantum computing.
+of quantum computing 🔮
 
 With a sufficiently large quantum computer,
 [Shor's algorithm](https://en.wikipedia.org/wiki/Shor%27s_algorithm)
@@ -199,7 +199,7 @@ we've come to rely on, including
 and [Diffie-Hellman](https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange)
 in both its original and [elliptic curve](https://en.wikipedia.org/wiki/Elliptic-curve_cryptography) varieties.
 Nobody's publicly demonstrated such a machine.
-The recording part of
+But the recording part of
 ["harvest now, decrypt later"](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later)
 is well within the capabilities of a contemporary computer.
 
@@ -311,7 +311,7 @@ we'd have to send another ClientHello.
 
 {% info %}
 
-Notice the length of that first message.
+Notice the length of that first message, though.
 Even a server that's going to ignore all 1,216 bytes
 of our unsolicited contribution to post-quantum cryptography
 has to read past them.
@@ -326,7 +326,9 @@ that fails to read large ClientHello messages".
 
 ### When You Don't Get the Hybrid
 
-If you got X25519, here are the three questions I'd ask.
+If you got `X25519` (👎) instead of `X25519MLKEM768` (👍),
+or didn't get a key exchange group at all,
+here are the three questions I'd ask.
 
 **Who answered?**
 If you just enabled the hybrid on your web server
@@ -337,13 +339,17 @@ The load balancer (or your <abbr title="Content Delivery Network">CDN</abbr>) ma
 It's free to prefer X25519 even if it supports both.
 Any TLS connection it makes to the origin gets a negotiation of its own.
 
-**What version of TLS did you ask for?**
-I changed one thing about my client.
-I passed TLS 1.2 to `sec_protocol_options_set_max_tls_protocol_version`.
-So much for the 1,505-byte ClientHello.
-All 161 bytes of its replacement fit quite comfortably in a packet,
-at the expense of any possibility of negotiating `X25519MLKEM768`.
-That requires TLS 1.3.
+**Did you set a maximum TLS version?**
+I tried setting TLS 1.2 as the _minimum_ on my Network.framework client.
+It still offered TLS 1.3 and `X25519MLKEM768`.
+
+Then I set TLS 1.2 as the _maximum_
+with `sec_protocol_options_set_max_tls_protocol_version`.
+That ruled out TLS 1.3, and with it, `X25519MLKEM768`.
+
+Remember those two key shares I sent along just in case?
+This time the client left out the entire `key_share` extension.
+The ClientHello shrank from 1,505 bytes to 161.
 
 If you're still using Secure Transport,
 Apple says you're stuck at TLS 1.2.
@@ -352,7 +358,7 @@ and how it evaluates trust.
 You'll want to reproduce both behaviors.
 
 **Did you supply a [pre-shared key](https://en.wikipedia.org/wiki/Pre-shared_key)?**
-I got an even smaller ClientHello by leaving the protocol version alone
+I got an even smaller ClientHello by going back to the default TLS settings
 and calling `sec_protocol_options_add_pre_shared_key` on macOS 27.
 
 ```
@@ -403,7 +409,9 @@ you can [pick up again with the signatures Apple handles for you](#what-apple-si
 
 Suppose I want to send you a private note.
 
-"Meet me at the usual place."
+```plaintext
+Meet me at the usual place.
+```
 
 I've gone to all this trouble to keep anyone from reading it
 on the way to the server, whereupon the server gets to read it.
@@ -442,6 +450,7 @@ The two produce incompatible shared secrets.
 
 Here are the five post-quantum types CryptoKit added in iOS 26,
 with `Curve25519` thrown in for scale.
+(All sizes are in bytes.)
 
 |                 | Kind      | Public key | Output |
 | --------------- | --------- | ---------- | ------ |
@@ -452,14 +461,13 @@ with `Curve25519` thrown in for scale.
 | `MLDSA87`       | Signature | 2,592      | 4,627  |
 | `Curve25519`    | Either    | 32         | 32, 64 |
 
-All sizes are in bytes.
 For a KEM, the last column is what you send along with the encrypted message.
 For a signature algorithm it's the signature itself.
 `Curve25519` does double duty here,
 with a 32-byte ephemeral public key in <abbr title="Hybrid Public Key Encryption">HPKE</abbr> or a 64-byte signature.
 
-You might be tempted to use X-Wing to implement `X25519MLKEM768`.
-The two don't interoperate.
+You might be tempted to use X-Wing to implement `X25519MLKEM768`,
+but the two don't interoperate.
 The TLS key schedule takes all 64 bytes you get
 by sticking the two shared secrets together.
 [X-Wing](https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11#section-5.3)
@@ -471,8 +479,8 @@ of the two secrets, both X25519 public keys and a six-byte label.
 The names disagree about which part comes first, and the TLS name is the one that's wrong.
 On the wire, the ML-KEM part of an `X25519MLKEM768` key share goes before the X25519 part.
 RFC 10024 admits as much:
-the order "has been reversed",
-and "this is due to historical reasons".
+the order _"has been reversed"_,
+and _"this is due to historical reasons"_ 🫠
 
 </details>
 
@@ -501,8 +509,8 @@ assert(secret == recovered)
 ```
 
 I keep the secret and send you the envelope.
-Without those 1,120 bytes you can't recover the secret.
-And even with them, how do you know it was me?
+Without those 1,120 bytes you can't recover the secret —
+and even with them, how do you know it was me?
 Everybody else has your public key too.
 
 If your protocol relies on either party recognizing the other by their key
@@ -522,9 +530,9 @@ and pre-shared key variants of HPKE.
 Try either with X-Wing and you'll get a compiler error.
 
 Where do you keep your private key?
-A key in the [Secure Enclave](#keeping-keys) complicates matters.
-So does a requirement that led you to pick P-384 or P-521.
-Make sure X-Wing meets it.
+Having a key in the [Secure Enclave](#keeping-keys) complicates matters.
+And if you picked P-384 or P-521 to satisfy a particular requirement,
+make sure X-Wing meets it.
 
 And how do I know the public key I got from the server is _yours_?
 If the server hands me its own public key instead,
@@ -533,7 +541,7 @@ we're back to letting it read my mail.
 <details>
 <summary>Encrypt and decrypt the note with HPKE and a software key</summary>
 
-I'll assume I've verified that all 1,216 bytes of the public key belong to you.
+Let's assume I've verified that all 1,216 bytes of the public key belong to you.
 
 ```swift
 let note = Data("Meet me at the usual place.".utf8)
@@ -568,9 +576,11 @@ It won't tell me whose key I got from the server.
 I encrypted the note twice with HPKE, once with `Curve25519_SHA256_ChachaPoly`
 and once with `XWingMLKEM768X25519_SHA256_AES_GCM_256`.
 Both times I got 43 bytes of ciphertext.
-Excellent news for anyone counting bytes in a push notification payload,
+Excellent news for anyone counting bytes in a push notification payload...
 until you add the encapsulated key.
-That went from 32 bytes to 1,120.
+With Curve25519, that's another 32 bytes.
+With X-Wing, it's another 1,120.
+That's 1,163 bytes to say "Meet me at the usual place."
 
 {% warning %}
 
@@ -590,7 +600,7 @@ The same goes for any tokens you kept in those notes.
 <summary>Can the compiler stop me from using a key twice?</summary>
 
 For a handshake where you need the private key just once,
-CryptoKit has an awfully Swift way of holding you to it.
+CryptoKit has an awfully Swift-y way of holding you to that.
 
 ```swift
 do {
@@ -603,7 +613,7 @@ do {
 ```
 
 One process plays both parts here.
-`OneTimePrivateKey` is noncopyable and `decapsulate(_:)` consumes it,
+`OneTimePrivateKey` is noncopyable and `decapsulate(_:)` (_great name_) consumes it,
 so that last line doesn't compile.
 
 ```
@@ -611,7 +621,7 @@ error: 'key' consumed more than once
 ```
 
 Apple's sample code says that one-time keys are faster
-"because they skip the extra hardening that long-lived keys require".
+_"because they skip the extra hardening that long-lived keys require"_.
 One thing to watch for:
 `OneTimePrivateKey` needs iOS 27 and macOS 27,
 a year later than the rest.
@@ -623,8 +633,10 @@ a year later than the rest.
 So where can you keep the private key you need to read my note?
 
 Try typing `SecureEnclave.XWingMLKEM768X25519` into Xcode.
-I'll save you the trouble.
-It doesn't exist.
+(Who am I kidding?
+Nobody writes code by hand anymore.)
+
+At any rate, there's no such type.
 
 The enclave supports ML-KEM, but the only classical curve it supports is P-256.
 X-Wing needs X25519.
@@ -635,9 +647,8 @@ Between uses, the app can [save the bytes of your private key in the keychain](h
 as a generic password.
 
 Could we use the enclave's ML-KEM key with `HPKE.Recipient` instead?
-Have a look at `HPKE.KEM.allCases`.
-There's no standalone ML-KEM option.
-We'd have to revisit the protocol.
+You won't find standalone ML-KEM in `HPKE.KEM.allCases`.
+So we'd have to revisit the protocol.
 
 <details>
 <summary>Storing keys in the Secure Enclave and the keychain</summary>
@@ -667,15 +678,15 @@ and add the data to the keychain with `kSecClassGenericPassword`.
 ## MLDSA65
 
 Remember how anybody with your public key could send you a note?
-Suppose you'd like some assurance that it came from me.
+Suppose you'd like some assurance that it came specifically from me.
 
 I could sign it.
-How long do we have before we need to worry about that signature?
+But how long do we have before we need to worry about that signature?
 
 [As Cloudflare put it](https://blog.cloudflare.com/project-quantum-leap/),
 "authentication could come second,
 as long as it was done before anyone could break it."
-Nobody can promise that anymore.
+Thanks to AI, Cloudflare's in rather more of a hurry now.
 
 Say you make an accessory and burn a public key into it at the factory
 to verify firmware updates.
@@ -707,7 +718,8 @@ But suppose version 1.0 of your app knows only about
 and you kept the key around for 2.0.
 I've got a perfectly good signature as far as 1.0 is concerned.
 
-[RFC 10073](https://www.rfc-editor.org/info/rfc10073), published in November,
+[RFC 10073](https://www.rfc-editor.org/info/rfc10073),
+published in November 2026,
 gets around this by having both keys sign a description of the message
 and the pair of algorithms used to sign it.
 Take the ECDSA half to version 1.0 and it won't verify against the message.
@@ -724,9 +736,8 @@ for the ML-DSA-65 and P-256 combination.
 - The length of the context, followed by the context, if any
 - The [<abbr title="Secure Hash Algorithm">SHA</abbr>-512](https://en.wikipedia.org/wiki/SHA-2) hash of your message
 
-See that label in the second bullet?
-You need it again, this time as the `context` argument to ML-DSA
-when you sign and verify.
+You'll need that label in the second bullet one more time,
+for the `context` argument to ML-DSA when you sign and verify.
 
 You can still cut the ECDSA signature out of the pair
 and verify it against the representative.
@@ -735,7 +746,7 @@ Hence the restriction on reusing keys.
 
 </details>
 
-Here's how I wanted that to look in Swift.
+Here's how I wanted that to look in Swift:
 
 ```swift
 let key = try CompositeMLDSA65P256.PrivateKey()
@@ -776,7 +787,7 @@ into a different one that's just as valid.
 
 ## What Apple Signs for You
 
-Most of the signatures in an app's life aren't yours to change.
+Most of the signatures in an app's lifecycle aren't yours to change.
 
 **Code signing.**
 The macOS 27 SDK has two new flags in `CSCommon.h`,
@@ -807,18 +818,35 @@ The devices derive a fresh key for each message on their own.
 To sign the public encryption keys it registers with Apple
 and each message it sends, your device still uses ECDSA with P-256.
 Why?
-In Apple's words, "these mechanisms can't be attacked retroactively with future quantum computers".
+In Apple's words, _"these mechanisms can't be attacked retroactively with future quantum computers"_.
 
 You do get a say on the server.
 Which algorithms will you accept when somebody registers a passkey?
 How long will you trust a key you've seen attested?
+
+{% info %}
+
+How did we end up with an X-Wing in CryptoKit, anyway?
+Before NIST got involved, ML-KEM went by Kyber,
+as in the crystals that power lightsabers.
+Care to guess what the signature scheme was called?
+Dilithium.
+One fandom's crystal, and then the other's.
+X-Wing commits to the bit.
+To turn two shared secrets into one,
+X-Wing hashes them together with both X25519 public keys
+and a six-byte label.
+The label is `\.//^\`, a drawing of the ship.
+
+{% endinfo %}
 
 ### Server Certificates
 
 Here's a way to get `X25519MLKEM768` today
 and an error from `URLSession` in March.
 
-On December 10, Apple [changed its root program policy](https://github.com/apple/apple-root-program/blob/main/policy.md#171-ecdsa-p-256-keys-in-ca-certificates).
+On December 10,
+Apple [changed its root program policy](https://github.com/apple/apple-root-program/blob/main/policy.md#171-ecdsa-p-256-keys-in-ca-certificates).
 Starting January 15, 2027, certificate authorities (CAs) in the program
 can't use a P-256 key to sign a subscriber certificate or precertificate.
 On March 15, Apple will block all <abbr title="Certificate Authority">CA</abbr> certificates in the program
@@ -835,8 +863,8 @@ Here's the certificate chain Cloudflare sent back.
 | GTS Root R4 | P-384 |
 
 Which of those two P-256 keys do you suppose Apple objects to?
-
 The second one.
+
 WE1 is the intermediate CA that signed my certificate.
 Even if I replaced my own key with an RSA key,
 I'd be in exactly the same predicament if WE1 signed the replacement.
@@ -845,9 +873,9 @@ I'd be in exactly the same predicament if WE1 signed the replacement.
 makes the same distinction for its March 15 change
 to chains anchored in the Chrome Root Store.
 
-So I've got until March 15?
+So I've got a few months, I suppose.
 
-The certificate I got expires on March 1, as it happens.
+As it happens, the certificate I got expires on March 1.
 [Cloudflare](https://blog.cloudflare.com/pq-your-domain/)
 plans to have replaced the affected certificates it manages at the edge
 by _January_ 15, moving both CA and server keys to P-384.
@@ -857,7 +885,6 @@ Try the replacement chain against a copy of your app from the App Store.
 
 Incidentally, how many of those three lines of output from `nscurl`
 would you expect to change as a consequence of all this?
-
 Quite possibly none.
 We changed how the server proves its identity.
 We can still agree on a secret in exactly the same way.
@@ -866,8 +893,8 @@ to Shor's algorithm as P-256.
 
 ## What to Do
 
-I'd start with `nscurl`.
-Then I'd go through your <abbr title="Application Programming Interface">API</abbr>'s certificate chain
+Start with `nscurl`.
+Go through your API's certificate chain
 and check the public key of each intermediate CA and the root CA.
 Where you go from there depends on how your app uses cryptography.
 
@@ -888,21 +915,28 @@ Where you go from there depends on how your app uses cryptography.
 | App Attest | You | [Check how long your server trusts an attested key](#what-apple-signs-for-you) |
 | Code signing, iMessage | Apple | [See what Apple signs for you](#what-apple-signs-for-you) |
 
+---
+
+> Hey Claude, migrate to post-quantum Swift code.
+> Make no mistakes.
+
+...
+
+> Wait, Claude.
+> What cryptography does my app use in the first place?
+
+---
+
 ## swift-post-quantum
 
-"Hey Claude, migrate to post-quantum Swift code.
-Make no mistakes."
-
-"Wait, Claude.
-What cryptography does my app use in the first place?"
-
 Finding every call to `sharedSecretFromKeyAgreement(with:)` is easy enough.
+
 What did I encrypt with the resulting key?
 Where did I put the ciphertext?
 Did it make it into last night's backup?
-
 I'd have to go through the same checklist for every call
 in every app and package.
+
 So I wrote it down for something that doesn't get bored.
 
 [swift-post-quantum](https://github.com/mattt/swift-post-quantum)
@@ -911,6 +945,8 @@ a quantum computer could break.
 For each use of cryptography it identifies as vulnerable,
 it describes what you'd have to preserve in a migration.
 Anything susceptible to harvest now, decrypt later goes to the top of the list.
+
+If you're a Claude Code-r, you can install the skill with `git clone`.
 
 ```terminal
 $ git clone https://github.com/mattt/swift-post-quantum \
@@ -932,19 +968,3 @@ There's no package dependency to add.
 I've only tested the skill on macOS 27.0.1.
 For anything more involved than swapping algorithms,
 the skill reports "needs expert review".
-
-<aside class="parenthetical">
-
-How did we end up with an X-Wing in CryptoKit, anyway?
-Before NIST got involved, ML-KEM went by Kyber,
-as in the crystals that power lightsabers.
-Care to guess what the signature scheme was called?
-Dilithium.
-One fandom's crystal, and then the other's.
-X-Wing commits to the bit.
-To turn two shared secrets into one,
-X-Wing hashes them together with both X25519 public keys
-and a six-byte label.
-The label is `\.//^\`, a drawing of the ship.
-
-</aside>
