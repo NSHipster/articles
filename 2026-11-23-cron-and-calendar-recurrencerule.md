@@ -8,7 +8,7 @@ excerpt: >-
   A recurrence rule can say it,
   and as of iOS 18, so can Foundation.
 status:
-  swift: 6.1
+  swift: 6.4
 ---
 
 I have a bespoke little piece of software
