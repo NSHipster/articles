@@ -134,11 +134,11 @@ As for my app, I'm still none the wiser.
 Even if I gave it the same URL,
 who's to say it'd get the same server?
 
-Of the 19 hosts I tried on December 8,
-16 negotiated `X25519MLKEM768` and three negotiated X25519.
+Of the 19 hosts I tried on December 14,
+17 negotiated `X25519MLKEM768` and two negotiated X25519.
 
 <details>
-<summary>Expand for the command and the full list, as of <time datetime="2026-12-08T12:24Z">December 8, 2026, at 12:24 UTC</time></summary>
+<summary>Expand for the command and the full list, as of <time datetime="2026-12-14T20:31Z">December 14, 2026, at 20:31 UTC</time></summary>
 
 ```shell
 for host in \
@@ -172,7 +172,7 @@ www.cloudflare.com             X25519MLKEM768
 www.nist.gov                   X25519MLKEM768
 www.nsa.gov                    X25519MLKEM768
 api.github.com                 X25519
-api.push.apple.com             X25519
+api.push.apple.com             X25519MLKEM768
 api.stripe.com                 X25519
 ```
 
