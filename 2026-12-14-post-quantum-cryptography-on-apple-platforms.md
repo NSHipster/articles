@@ -143,11 +143,12 @@ Of the 19 hosts I tried on December 14,
 ```shell
 for host in \
     api.anthropic.com api.apple-cloudkit.com api.openai.com \
-    api.storekit.itunes.apple.com apple.com developer.apple.com \
-    example.com firestore.googleapis.com gateway.icloud.com \
-    huggingface.co identity.apple.com nshipster.com s3.amazonaws.com \
+    api.push.apple.com api.storekit.itunes.apple.com apple.com \
+    developer.apple.com example.com firestore.googleapis.com \
+    gateway.icloud.com huggingface.co identity.apple.com \
+    nshipster.com s3.amazonaws.com \
     www.cloudflare.com www.nist.gov www.nsa.gov \
-    api.github.com api.push.apple.com api.stripe.com
+    api.github.com api.stripe.com
 do
     group=$(nscurl --tls-diagnostics "https://$host" | awk '/group/ { print $NF }')
     printf '%-31s%s\n' "$host" "$group"
@@ -158,6 +159,7 @@ done
 api.anthropic.com              X25519MLKEM768
 api.apple-cloudkit.com         X25519MLKEM768
 api.openai.com                 X25519MLKEM768
+api.push.apple.com             X25519MLKEM768
 api.storekit.itunes.apple.com  X25519MLKEM768
 apple.com                      X25519MLKEM768
 developer.apple.com            X25519MLKEM768
@@ -172,7 +174,6 @@ www.cloudflare.com             X25519MLKEM768
 www.nist.gov                   X25519MLKEM768
 www.nsa.gov                    X25519MLKEM768
 api.github.com                 X25519
-api.push.apple.com             X25519MLKEM768
 api.stripe.com                 X25519
 ```
 
