@@ -4,30 +4,27 @@ author: Mattt
 category: Cocoa
 excerpt: >-
   Did your last URLSession request use post-quantum key exchange?
-  I went looking for the answer in URLSessionTaskMetrics.
-  I wound up in /usr/bin.
+  I went looking for the answer in URLSessionTaskMetrics,
+  but wound up in /usr/bin.
 status:
   swift: 6.4
 ---
 
 Of all the things I can find out about a request I make with `URLSession`,
-right down to the number of bytes in the response headers,
-the one that interests me at the moment is conspicuously absent.
+the one that interests me at the moment is conspicuously absent:
 
 Did we use [post-quantum](https://en.wikipedia.org/wiki/Post-quantum_cryptography)
 [key exchange](https://en.wikipedia.org/wiki/Key_exchange)?
 
 And while we're at it, what's the difference between
-`X25519MLKEM768` and `XWingMLKEM768X25519`?
+`X25519MLKEM768` and `XWingMLKEM768X25519`, anyway?
 
 ---
 
-On December 2, Apple [joined eight other companies](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography)
+On December 2, 
+Apple [joined eight other companies](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography)
 in backing the U.S. government's call to speed up the adoption of
 <abbr title="National Institute of Standards and Technology">NIST</abbr>'s post-quantum standards.
-
-What was the hurry?
-
 Three days later, [OpenAI and Anthropic](https://openai.com/index/joint-statement-recent-advances-cryptography/)
 said that researchers at each company had independently found weaknesses
 in the mathematics behind some of the cryptography we use on the Internet.
@@ -38,7 +35,8 @@ If, like me, you suspected Anthropic had buried the lede in one of the
 it published on November 30, you can stop looking.
 The two companies said the findings were unrelated to those papers
 and didn't affect NIST's post-quantum standards.
-As for which algorithms _were_ affected, your guess is as good as mine.
+As for which algorithms _were_ affected,
+[your guess is as good as mine](https://polymarket.com/event/cloudflare-ceos-encryption-warning-what-was-found).
 
 In its [advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
 for [National Security Systems](https://www.law.cornell.edu/uscode/text/44/3552),
@@ -49,14 +47,14 @@ then getting your servers and load balancers on
 with post-quantum cryptography enabled where available.
 
 Fair enough!
-But let's start with a single <abbr title="Hypertext Transfer Protocol">HTTP</abbr> request.
+But let's start with that single <abbr title="Hypertext Transfer Protocol">HTTP</abbr> request.
 
 <aside class="parenthetical">
 
 If you have an app in the App Store that pins certificates,
 you might want to [skip ahead](#server-certificates).
-On December 10, Apple gave certificate authorities a deadline.
-Your app could stop connecting well before then.
+On December 10, Apple gave certificate authorities a deadline,
+and your app could stop connecting well before then.
 
 </aside>
 
@@ -88,14 +86,15 @@ _ = try await URLSession.shared.data(from: url, delegate: TLSReporter())
 // 304 1302
 ```
 
-I had to look those up.
 In the Security framework's `SecProtocolTypes.h`,
 [`tls_protocol_version_t.TLSv13`](https://developer.apple.com/documentation/security/tls_protocol_version_t/tlsv13)
 has the raw value `0x0304` and
 [`tls_ciphersuite_t.AES_256_GCM_SHA384`](https://developer.apple.com/documentation/security/tls_ciphersuite_t/aes_256_gcm_sha384)
 has the raw value `0x1302`.
 
-In other words, TLS 1.3 with the [cipher suite](https://en.wikipedia.org/wiki/Cipher_suite)
+In other words,
+the request used TLS 1.3 with the 
+[cipher suite](https://en.wikipedia.org/wiki/Cipher_suite)
 [`TLS_AES_256_GCM_SHA384`](https://www.rfc-editor.org/rfc/rfc8446.html#appendix-B.4).
 
 You could be forgiven for expecting to find an <abbr title="Ephemeral Elliptic Curve Diffie-Hellman">ECDHE</abbr> in there somewhere.
@@ -105,10 +104,10 @@ but how you came by the key is a separate negotiation.
 
 Down a level, in Network.framework,
 `sec_protocol_metadata_t` will get you... the same two numbers.
-Huh?
+_Huh?_
 
 I went through the Security, Network, and Foundation headers
-in the macOS 27 <abbr title="Software Development Kit">SDK</abbr>
+in the macOS 27 SDK
 looking for a way to get the name of the negotiated key exchange group.
 
 Turns out I should have been looking in `/usr/bin`.
@@ -129,10 +128,11 @@ Negotiated TLS ciphersuite (codepoint): 0x1302
 See that line in the middle?
 That's the property I'd like to have on `URLSessionTaskTransactionMetrics`.
 
-I host NSHipster on Cloudflare.
-So I know what `nscurl` negotiated with Cloudflare.
+These days, I host NSHipster on Cloudflare.
+So I'm reasonably sure what `nscurl` negotiated with Cloudflare.
 As for my app, I'm still none the wiser.
-Even if I gave it the same URL, who's to say it'd get the same server?
+Even if I gave it the same URL,
+who's to say it'd get the same server?
 
 Of the 19 hosts I tried on December 8,
 16 negotiated `X25519MLKEM768` and three negotiated X25519.
