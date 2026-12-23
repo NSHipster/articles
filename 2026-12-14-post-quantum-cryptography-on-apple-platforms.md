@@ -873,6 +873,10 @@ I'd be in exactly the same predicament if WE1 signed the replacement.
 makes the same distinction for its March 15 change
 to chains anchored in the Chrome Root Store.
 
+And WE1 isn't long for this world, whatever Apple and Chrome do.
+[Google Trust Services](https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults)
+says it will revoke all of its P-256 intermediates by the same date.
+
 So I've got a few months, I suppose.
 
 As it happens, the certificate I got expires on March 1.
@@ -882,6 +886,10 @@ by _January_ 15, moving both CA and server keys to P-384.
 If I pinned the old key in my app and none of my other pins match,
 my deadline is whenever Cloudflare gets around to my domain.
 Try the replacement chain against a copy of your app from the App Store.
+
+If the key you pinned belongs to a CA, do you still need the pin?
+Google's [advice to Android developers](https://blog.google/security/post-quantum-security-on-android/)
+is to _"avoid pinning root or intermediate certificates"_.
 
 Incidentally, how many of those three lines of output from `nscurl`
 would you expect to change as a consequence of all this?
